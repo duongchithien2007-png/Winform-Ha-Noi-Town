@@ -1,31 +1,72 @@
 using System; // chỉ cần thư viện System để sử dụng các lớp như DateTime và Random, và các phương thức như Console.WriteLine để đo thời gian thực thi của các thuật toán sắp xếp và giải thuật tháp Hà Nội
-
+using System.Collections.Generic;
+using System.Diagnostics; // thư viện System.Diagnostics được sử dụng để sử dụng lớp Stopwatch, cho phép đo thời gian thực thi của các thuật toán một cách chính xác hơn so với việc sử dụng DateTime
 
 namespace timing_class_bài_toán_tháp_Hn
 {
     internal class Program
     {
-        class Timing //tạo ra một lớp Timing để đo thời gian thực thi của các thuật toán sắp xếp và giải thuật tháp Hà Nội
+        //class Timing //tạo ra một lớp Timing để đo thời gian thực thi của các thuật toán sắp xếp và giải thuật tháp Hà Nội
+        //{
+        //    private DateTime startTime;
+        //    private DateTime endTime;
+
+        //    public void Start()
+        //    {
+        //        startTime = DateTime.Now;
+        //    }
+
+        //    public void Stop()
+        //    {
+        //        endTime = DateTime.Now;
+        //    }
+
+        //    public double Duration()
+        //    {
+        //        return (endTime - startTime).TotalMilliseconds;
+        //    }
+        //}
+
+
+        class Timing
         {
-            private DateTime startTime;
-            private DateTime endTime;
+            private Stopwatch sw;
+
+            public Timing()
+            {
+                sw = new Stopwatch();
+            }
 
             public void Start()
             {
-                startTime = DateTime.Now;
+                sw.Restart(); // reset + start luôn
             }
 
             public void Stop()
             {
-                endTime = DateTime.Now;
+                sw.Stop();
+            }
+            public double DurationMs()
+            {
+                return sw.Elapsed.TotalMilliseconds;// trả về thời gian đã trôi qua tính bằng mili giây, cho phép đo thời gian thực thi của các thuật toán sắp xếp và giải thuật tháp Hà Nội một cách chính xác hơn so với việc sử dụng DateTime
             }
 
-            public double Duration()
+            public long DurationTicks() // trả về số ticks đã trôi qua, cho phép đo thời gian thực thi của các thuật toán một cách chính xác hơn so với việc sử dụng DurationMs(), đặc biệt là đối với các thuật toán có thời gian thực thi rất ngắn
             {
-                return (endTime - startTime).TotalMilliseconds;
+                return sw.ElapsedTicks;
             }
+
+
+
+
         }
-        class SortAlgorithms// chứa các thuật toán sắp xếp khác nhau
+        class SortResult
+        {
+            public string Name;
+            public double Time;
+        }
+
+        class Sorting// chứa các thuật toán sắp xếp khác nhau
         {
             // Thuật toán Seclection Sort
             public static void SelectionSort(int[] a)
@@ -154,20 +195,6 @@ namespace timing_class_bài_toán_tháp_Hn
                 b = temp;
             }
         }
-        static void TestSort(string name, int[] original, Action<int[]> sortFunc)// kiểm tra thời gian thực thi của một thuật toán sắp xếp cụ thể
-        {
-            int[] a = (int[])original.Clone();
-
-            Timing t = new Timing();
-            t.Start();
-
-            sortFunc(a);
-
-            t.Stop();
-
-            Console.WriteLine($"{name}: {t.Duration()} ms");
-        }
-        // Tạo một bản sao của mảng gốc để đảm bảo rằng mỗi thuật toán sắp xếp được kiểm tra trên cùng một dữ liệu, tránh ảnh hưởng lẫn nhau đến kết quả thời gian thực thi
         static int[] CopyArray(int[] original)
         {
             int[] a = new int[original.Length];
@@ -175,69 +202,225 @@ namespace timing_class_bài_toán_tháp_Hn
                 a[i] = original[i];
             return a;
         }
-        static void TestQuickSort(int[] original)// kiểm tra thời gian thực thi của thuật toán Quick Sort
+
+        static bool IsStable(string name)
         {
-            int[] a = CopyArray(original);// tạo một bản sao của mảng gốc để đảm bảo rằng thuật toán Quick Sort được kiểm tra trên cùng một dữ liệu như các thuật toán sắp xếp khác
+            return name.Contains("Bubble") || name.Contains("Insertion");
+        }
+        //static void TestSort(string name, int[] original, Action<int[]> sortFunc)// kiểm tra thời gian thực thi của một thuật toán sắp xếp cụ thể
+        //{
+        //    int[] a = (int[])original.Clone();
 
+        //    Timing t = new Timing();
+        //    t.Start();
 
-            Timing t = new Timing();
-            t.Start();
+        //    sortFunc(a);
 
-            SortAlgorithms.QuickSort(a, 0, a.Length - 1);
+        //    t.Stop();
 
-            t.Stop();
+        //    //Console.WriteLine($"{name}: {t.DurationMs()} ms");
+        //    Console.WriteLine($"{name}: {t.DurationMs():F3} ms");
 
-            Console.WriteLine($"Quick Sort: {t.Duration()} ms");
+        //} chạy 1 lần 
+
+        //Chạy nhiều lần 
+
+        //Gọi từng method cho các thuạt toán sắp xếp
+        static SortResult TestSelection(int[] arr, int times)
+        {
+            return RunTest("Selection", arr, times, 1);
         }
 
+        static SortResult TestBubble(int[] arr, int times)
+        {
+            return RunTest("Bubble", arr, times, 2);
+        }
+
+        static SortResult TestInsertion(int[] arr, int times)
+        {
+            return RunTest("Insertion", arr, times, 3);
+        }
+
+        static SortResult TestExchange(int[] arr, int times)
+        {
+            return RunTest("Exchange", arr, times, 4);
+        }
+
+        static SortResult TestQuick(int[] arr, int times)
+        {
+            return RunTest("Quick", arr, times, 5);
+        }
+
+        static SortResult TestHeap(int[] arr, int times)
+        {
+            return RunTest("Heap", arr, times, 6);
+        }
+
+        //Khởi tạo method chạy test cho các thuật toán sắp xếp, gọi đến RunTest với tên thuật toán, mảng gốc, số lần chạy và một số nguyên để xác định loại thuật toán sắp xếp nào sẽ được thực thi trong RunTest
+        static SortResult RunTest(string name, int[] original, int times, int type)
+        {
+            double total = 0;
+
+            for (int i = 0; i < times; i++)
+            {
+                int[] a = CopyArray(original);
+
+                Timing t = new Timing();
+                t.Start();
+
+                if (type == 1) Sorting.SelectionSort(a);
+                else if (type == 2) Sorting.BubbleSort(a);
+                else if (type == 3) Sorting.InsertionSort(a);
+                else if (type == 4) Sorting.ExchangeSort(a);
+                else if (type == 5) Sorting.QuickSort(a, 0, a.Length - 1);
+                else if (type == 6) Sorting.HeapSort(a);
+
+                t.Stop();
+                total += t.DurationMs();
+            }
+
+            double avg = total / times;
+            Console.WriteLine($"{name}: {avg:F3} ms (avg {times} lan)");
+
+            return new SortResult { Name = name, Time = avg };
+        }
         class Hanoi// giải thuật tháp Hà Nội bằng recursion
         {
-            public static void Solve(int n, char A, char B, char C) // dùng recursion để giải quyết bài toán tháp Hà Nội với n đĩa, A là cột nguồn, B là cột trung gian, C là cột đích
+            public static void Solve(int n, char A, char B, char C, bool print = true)// giải thuật tháp Hà Nội bằng đệ quy, với n là số lượng đĩa, A là cột nguồn, B là cột trung gian, C là cột đích, và print để xác định có in ra các bước di chuyển hay không
             {
-                if (n == 1)// trường hợp cơ sở: nếu chỉ có một đĩa, di chuyển nó trực tiếp từ cột A sang cột C
+                if (n == 1)
                 {
-                    Console.WriteLine($"Di chuyen dia 1 tu cot {A} sang cot {C}");
+                    if (print)
+                        Console.WriteLine($"Di chuyen dia 1 tu {A} sang {C}");
                     return;
                 }
 
-                Solve(n - 1, A, C, B);
-                Console.WriteLine($"Di chuyen dia {n} tu cot {A} sang cot {C}");
-                Solve(n - 1, B, A, C);
+                Solve(n - 1, A, C, B, print);
+
+                if (print)
+                    Console.WriteLine($"Di chuyen dia {n} tu {A} sang {C}");
+
+                Solve(n - 1, B, A, C, print);
+
             }
-        }
-        static void TestHanoi(int n)
-        {
-            Timing t = new Timing();
-            t.Start();
+            //static void TestHanoi(int n)
+            //{
+            //    Timing t = new Timing();
+            //    t.Start();
 
-            Hanoi.Solve(n, 'A', 'B', 'C');
+            //    Hanoi.Solve(n, 'A', 'B', 'C');
 
-            t.Stop();
+            //    t.Stop();
 
-            Console.WriteLine($"\nHanoi voi {n} dia: {t.Duration()} ms");
-        }
-        static void Main(string[] args)
-        {
-            int n = 10000;
-            int[] arr = new int[n];// tạo một mảng có kích thước n để chứa các số nguyên ngẫu nhiên
-            Random rand = new Random();
+            //    Console.WriteLine($"\nHanoi voi {n} dia: {t.DurationMs()} ms");
+            //}
+            static void TestHanoi(int n)
+            {
+                Timing t = new Timing();
+                t.Start();
 
-            for (int i = 0; i < n; i++)
-                arr[i] = rand.Next(100000);
+                Hanoi.Solve(n, 'A', 'B', 'C');
 
-            Console.WriteLine("Bang kiem tra thoi gian cua cac sort");
+                t.Stop();
 
-            TestSort("Selection", arr, SortAlgorithms.SelectionSort);
-            TestSort("Bubble", arr, SortAlgorithms.BubbleSort);
-            TestSort("Insertion", arr, SortAlgorithms.InsertionSort);
-            TestSort("Exchange", arr, SortAlgorithms.ExchangeSort);
-            TestQuickSort(arr);
-            TestSort("Heap", arr, SortAlgorithms.HeapSort);
+                //Console.WriteLine($"\n Town of Ha Noi voi {n} đia:");
+                //Console.WriteLine($"- Time: {t.DurationMs()} ms");
+                //Console.WriteLine($"- Ticks: {t.DurationTicks()}");
 
-            Console.WriteLine("\n    Cach bai toan thap Ha Noi van hanh   ");
-            TestHanoi(3);
+                Console.WriteLine($"\n Tower of Ha Noi voi {n} dia:");
+                Console.WriteLine($"- Time: {t.DurationMs():F3} ms");
+                Console.WriteLine($"- Ticks: {t.DurationTicks()}");
+            }
+            //static void TestHanoiAvg(int n, int times)
+            //{
+            //    long total = 0;
 
-            Console.ReadLine();
+            //    for (int i = 0; i < times; i++)
+            //    {
+            //        Timing t = new Timing();
+            //        t.Start();
+
+            //        Hanoi.Solve(n, 'A', 'B', 'C');
+
+            //        t.Stop();
+            //        total += t.DurationTicks();
+            //    }
+
+            //    Console.WriteLine($"\nHanoi {n} đĩa (avg {times} lần): {total / times} ticks");
+            //}
+
+            
+            static void Main(string[] args)
+            {
+                int n = 10000;// số lượng phần tử để test timing các sort đánh giá hiệu suất
+                int[] arr = new int[n];// tạo một mảng có kích thước n để chứa các số nguyên ngẫu nhiên
+                Random rand = new Random();
+
+
+
+                for (int i = 0; i < n; i++)
+                    arr[i] = rand.Next(100000);
+
+                Console.WriteLine("\n Bang kiem tra thoi gian cua cac sort");
+
+                //TestSort("Selection", arr, Sorting.SelectionSort);
+                //TestSort("Bubble", arr, Sorting.BubbleSort);
+                //TestSort("Insertion", arr, Sorting.InsertionSort);
+                //TestSort("Exchange", arr, Sorting.ExchangeSort);
+                //TestQuickSort(arr);
+                //TestSort("Heap", arr, Sorting.HeapSort);
+
+                int times = 10; // số lần chạy
+
+                SortResult[] results = new SortResult[6];
+                int index = 0;
+
+                results[index++] = TestSelection(arr, times);
+                results[index++] = TestBubble(arr, times);
+                results[index++] = TestInsertion(arr, times);
+                results[index++] = TestExchange(arr, times);
+                results[index++] = TestQuick(arr, times);
+                results[index++] = TestHeap(arr, times);
+
+                //       TIM NHANH NHAT 
+                SortResult fastest = results[0];// dùng fastest để biết thuật toán sắp xếp nào có thời gian thực thi nhanh nhất trong mảng results, giúp đánh giá hiệu suất của các thuật toán sắp xếp một cách tổng quan hơn so với việc chỉ xem xét thời gian của từng thuật toán riêng lẻ
+
+                for (int i = 1; i < results.Length; i++)
+                {
+                    if (results[i].Time < fastest.Time)
+                        fastest = results[i];
+                }
+
+                //       TIM CHAM NHAT 
+                SortResult slowest = results[0];// dùng slowest để biết thuật toán sắp xếp nào có thời gian thực thi lâu nhất trong mảng results, giúp đánh giá hiệu suất của các thuật toán sắp xếp một cách tổng quan hơn so với việc chỉ xem xét thời gian của từng thuật toán riêng lẻ
+
+                for (int i = 1; i < results.Length; i++)
+                {
+                    if (results[i].Time > slowest.Time)
+                        slowest = results[i];
+                }
+
+                // Print kết quả 
+                Console.WriteLine("\nTu do ta se cho ra ket luan rang");
+                Console.WriteLine($"Nhanh nhat: {fastest.Name} ({fastest.Time:F3} ms)");
+                Console.WriteLine($"Cham nhat: {slowest.Name} ({slowest.Time:F3} ms)");
+
+                // ===== THUAT TOAN ON DINH =====
+                Console.WriteLine("\nThuat toan on dinh (stable):");
+
+                for (int i = 0; i < results.Length; i++)// dùng vòng lặp để kiểm tra và in ra tên của các thuật toán sắp xếp ổn định (stable) trong mảng results, giúp người dùng nhận biết được những thuật toán nào có tính ổn định trong quá trình sắp xếp
+                {
+                    if (IsStable(results[i].Name))// dùng phương thức IsStable để kiểm tra xem tên của thuật toán sắp xếp có chứa "Bubble" hoặc "Insertion" hay không, nếu có thì in ra tên của thuật toán đó
+                    {
+                        Console.WriteLine($"- {results[i].Name}");
+                    }
+                }
+
+                Console.WriteLine("\n    Cach bai toan thap Ha Noi van hanh   ");
+                TestHanoi(3);
+
+                Console.ReadLine();
+            }
         }
     }
 }
